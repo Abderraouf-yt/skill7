@@ -6,7 +6,7 @@
 <p align="center"><em>Expert Skills for AI Agents</em></p>
 
 <p align="center">
-  <strong>634+ production-ready AI skills for any MCP-compatible client</strong>
+  <strong>634 AI development skills with their SKILL.md bodies bundled — over MCP (stdio)</strong>
 </p>
 
 <p align="center">
@@ -18,167 +18,119 @@
 </p>
 
 <p align="center">
-  <a href="#-quick-start">Quick Start</a> •
-  <a href="#-features">Features</a> •
-  <a href="#-tools">Tools</a> •
-  <a href="#-deployment">Deployment</a> •
-  <a href="#-api">API</a>
+  <a href="#quick-start">Quick Start</a> •
+  <a href="#what-it-does">What It Does</a> •
+  <a href="#tools">Tools</a> •
+  <a href="#catalog-notes">Catalog Notes</a> •
+  <a href="#project-structure">Project Structure</a>
 </p>
 
 ---
 
-## 💡 Why This Exists
+## What It Does
 
-**Stop searching. Start building.**
+skill7 is an MCP server that answers three questions for an agent:
 
-You spend hours searching for best practices, design patterns, and solutions. This MCP server gives your AI instant access to **634+ curated skills** covering:
+1. **What skill fits this task?** — `search_skills` / `suggest_workflow` / the `auto_skill` prompt.
+2. **What is inside it?** — `get_skill_content` returns the bundled `SKILL.md` body (625 of 634 entries; the other 9 are metadata-only).
+3. **What exists at all?** — `list_skills`, `get_categories`, and the `skill://catalog` / `skill://categories` resources.
 
-- 🔐 **Security** — Penetration testing, vulnerability scanning, secure coding
-- ⚛️ **Frontend** — React, Next.js, Vue, Angular, modern CSS
-- 🐍 **Backend** — Python, Node.js, Go, Rust, API design
-- ☁️ **Infrastructure** — Docker, Kubernetes, AWS, Terraform
-- 🧠 **AI/ML** — LangChain, RAG, prompt engineering
-- 📊 **Architecture** — System design, microservices, DDD
+Content is **bundled in the package** (`data/skills/<id>/SKILL.md`) — `get_skill_content` works fully offline after install. No sibling clone needed.
 
 ---
 
-## ⚡ Quick Start
-
-### One-Liner Setup
+## Quick Start
 
 ```bash
-# Clone and install
+# Use with any MCP client (stdio)
+npx -y skill7
+
+# or from source
 git clone https://github.com/Abderraouf-yt/skill7.git && cd skill7
 npm install && npm run build
-
-# Configure your AI client (pick one)
-npm run setup:gemini   # Gemini CLI
-npm run setup:claude   # Claude Desktop / Code
-npm run setup:cursor   # Cursor
-npm run setup:all      # All clients
+npm run setup:claude   # also: setup:gemini, setup:cursor, setup:all
 ```
 
-**Restart your AI client. Done.**
+Manual MCP client config:
+
+```json
+{
+  "mcpServers": {
+    "skill7": { "command": "npx", "args": ["-y", "skill7"] }
+  }
+}
+```
+
+> **Transport status:** stdio is the supported transport today. The HTTP/SSE server (`MCP_TRANSPORT=http`) is not yet functional — only `GET /health` works. Do not deploy the Docker image as a remote server until the HTTP transport is fixed.
 
 ---
 
-## 🎯 Features
+## Tools
 
-<table>
-<tr>
-<td width="50%">
+| Tool | What it returns |
+|---|---|
+| `list_skills` | Paginated catalog rows (`category`, `limit`, `offset`; returns `has_more` / `next_offset`) |
+| `get_skill` | One full catalog row (by id or name) |
+| `search_skills` | Keyword scoring over name (×5), category (×3), path (×2), description (×1) |
+| `get_categories` | Categories with counts |
+| `suggest_workflow` | Up to 5 skills for a goal, each with an action label (`test`, `design`, `audit`, `debug`, `deploy`, `plan`, `apply`, `implement`) and a reason |
+| `get_skill_content` | The full `SKILL.md` body of a skill (bundled) |
 
-### 🚀 Universal Compatibility
-Works with **any MCP client**:
-- Gemini CLI
-- Claude Desktop & Code
-- Cursor
-- VS Code Copilot
-- Custom integrations
+**Prompts:** `auto_skill` (task → top 3 matching skills with their content), `skill_workflow` (goal → step list).
+**Resources:** `skill://catalog`, `skill://categories`.
 
-</td>
-<td width="50%">
-
-### � Premium UI Experience
-Immersive, modern interface:
-- **Interactive 3D Orb** background (OGL)
-- **Glassmorphism** design system
-- **Stable Grid Layout** with load-more
-- **Mobile-first** responsive design
-
-</td>
-</tr>
-<tr>
-<td width="50%">
-
-### 📚 634+ Skills
-Curated, production-tested guidance:
-- **Agentic Systems** & Orchestration
-- **Generative AI** Engineering
-- **Platform Engineering** practices
-- **Web3 & Security** protocols
-
-</td>
-<td width="50%">
-
-### 🔧 6 Tools + 2 Prompts
-Everything you need:
-- **Semantic Skill Matcher**
-- **Workflow Generator**
-- **Deep Skill Documentation**
-- **Smart Categorization**
-
-</td>
-</tr>
-</table>
+`get_skill_content` returns `isError: true` and the metadata when a skill has no bundled body — it never pretends to have content.
 
 ---
 
-## � Modern Skill Taxonomy (2026 Standard)
+## Catalog Notes
 
-| Category | Skills | Highlights |
-|----------|--------|------------|
-| 🤖 **Agentic Systems** | 98 | Autonomous Agents, Swarms, Memory, Tool Use |
-| 🧠 **Generative AI** | 85 | LLMs, Inference, Transformers, Prompt Eng |
-| ☁️ **Platform Eng** | 72 | Cloud, Kubernetes, Terraform, Microservices |
-| 🎨 **Product Exp** | 95 | Next.js, React, Mobile, Accessibility, UI/UX |
-| �️ **Security** | 107 | DevSecOps, Red Teaming, Auth, Encryption |
-| 🎮 **Game & 3D** | 45 | Unity, Three.js, OGL, WebGL, Shaders |
-| � **Knowledge** | 60 | RAG, Vector DBs, Semantic Search |
-| ⚡ **Automation** | 40 | Playwright, Crawlers, ETL Pipelines |
-| � **Web3 Core** | 35 | Smart Contracts, DeFi, Solidity |
+634 entries: 625 have a bundled `SKILL.md` body; 9 are metadata-only (`automate-whatsapp`, `culture-index`, `docx-official`, `observe-whatsapp`, `pdf-official`, `pptx-official`, `research-engineer`, `vercel-deploy-claimable`, `xlsx-official`).
 
+**Categories are not yet reclassified.** 623 of 634 entries are `uncategorized`, 10 `game-development`, 1 `app-builder`. The website infers categories at render time for display only — the MCP server serves what is in the index.
+
+Skill bodies are reproduced from the Agentic Awesome Skills collection at a pinned commit; see [NOTICE](NOTICE) for the source, commit and licence. Each `SKILL.md` keeps its own frontmatter (`risk`, `source`). A skill is not reviewed or endorsed by this project — read its `risk` before running it.
 
 ---
 
-## 🌐 API Endpoints (HTTP Mode)
-
-When running with `MCP_TRANSPORT=http`:
-
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/` | GET | Server info & health |
-| `/health` | GET | Health check |
-| `/sse` | GET | MCP SSE connection |
-
-**Environment Variables:**
-- `PORT` — Server port (default: 3000)
-- `MCP_TRANSPORT` — `stdio` or `http`
-
----
-
-## 📦 Project Structure
+## Project Structure
 
 ```
 skill7/
-├── src/
-│   └── index.ts       # MCP server (dual transport)
-├── data/
-│   └── skills_index.json  # 634+ skills catalog
-├── scripts/
-│   └── setup.js       # One-click configurator
-├── Dockerfile         # Production container
-├── docker-compose.yml # Easy deployment
-└── package.json
+├── src/index.ts             # MCP server (stdio)
+├── data/skills_index.json   # 634-entry catalog
+├── data/skills/<id>/SKILL.md# bundled skill bodies (625)
+├── tests/                   # node:test conformance + data tests
+├── scripts/setup.js         # MCP client configurator
+├── docs/                    # Next.js showcase site (GitHub Pages)
+├── Dockerfile
+└── NOTICE                   # third-party skill provenance
 ```
 
 ---
 
-## 🤝 Contributing
-
-We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md).
+## Development
 
 ```bash
-# Development
 npm install
-npm run dev    # Hot reload with tsx
+npm run dev      # tsx src/index.ts
+npm run build    # tsc
+npm test         # node --test tests/*.test.mjs (builds first)
 ```
+
+**Adding or updating skills:** edit `data/skills_index.json`, add `data/skills/<id>/SKILL.md`, then run `npm test` — the data test fails on orphan folders or missing bodies.
 
 ---
 
-## 📄 License
+## Contributing
 
-MIT © [Skill7](https://github.com/Abderraouf-yt)
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE). Bundled skill content: see [NOTICE](NOTICE).
 
 ---
 
