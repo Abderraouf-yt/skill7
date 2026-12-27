@@ -1,0 +1,20 @@
+# NOTICE — third-party skill content
+
+The `data/skills/<id>/SKILL.md` files in this package are reproducible copies of
+skill documents from the **Agentic Awesome Skills** collection, vendored at a
+pinned commit so that `get_skill_content` can serve them offline.
+
+- Source: https://github.com/Abderraouf-yt/antigravity-awesome-skills
+  (fork of https://github.com/sickn33/agentic-awesome-skills)
+- Pinned commit: `2bca02e09c507dde1d94a2b1393deecd528d1218` (2026-12-09)
+- License of the collection: MIT (see the upstream LICENSE)
+- Coverage: 625 of the 634 index entries; the other 9 entries have metadata only
+  (they are listed in `data/skills_index.json` without a bundled `SKILL.md`).
+
+The `data/skills_index.json` catalog (ids, names, descriptions, categories) was
+originally derived from the same collection.
+
+Skill documents may reference tools, commands or third-party packages of their
+own; each document keeps its own frontmatter (including `risk` and `source` when
+the upstream provides it). Do not treat a bundled skill as reviewed or endorsed
+by this project — read `risk` before letting an agent run it.

@@ -1,6 +1,6 @@
 {
   "name": "skill7",
-  "version": "1.1.0",
+  "version": "2.1.0",
   "description": "Skill7 - Universal MCP server for 634+ AI expert skills. Works with Gemini CLI, Claude, Cursor, Copilot & more.",
   "type": "module",
   "main": "dist/index.js",
@@ -16,7 +16,9 @@
     "setup:gemini": "node scripts/setup.js --client gemini",
     "setup:claude": "node scripts/setup.js --client claude",
     "setup:cursor": "node scripts/setup.js --client cursor",
-    "setup:all": "node scripts/setup.js --client all"
+    "setup:all": "node scripts/setup.js --client all",
+    "test": "node --test tests/*.test.mjs",
+    "pretest": "npm run build"
   },
   "keywords": [
     "skill7",
@@ -53,6 +55,8 @@
     "dist",
     "data",
     "scripts",
-    "README.md"
+    "README.md",
+    "LICENSE",
+    "NOTICE"
   ]
 }
