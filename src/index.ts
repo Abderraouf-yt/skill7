@@ -28,6 +28,17 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const TRANSPORT = process.env.MCP_TRANSPORT || 'stdio'; // 'stdio' or 'http'
 
+function readPackageVersion(): string {
+    try {
+        const pkg = JSON.parse(readFileSync(join(__dirname, '..', 'package.json'), 'utf-8'));
+        return typeof pkg.version === 'string' ? pkg.version : '0.0.0';
+    } catch {
+        return '0.0.0';
+    }
+}
+
+const VERSION = readPackageVersion();
+
 // ============================================================================
 // TYPES
 // ============================================================================
@@ -146,10 +157,15 @@ function semanticSearch(query: string, topK: number = 3): Skill[] {
 }
 
 /**
- * Get skill content from SKILL.md or fallback to description
+ * Read the SKILL.md body for a skill.
+ * The bundled copy (data/skills/<id>/SKILL.md) ships with the package and is the
+ * primary source; the sibling-repo paths are kept as a development fallback.
+ * Returns '' when no body is available.
  */
 function getSkillContentSync(skill: Skill): string {
     const skillPaths = [
+        join(__dirname, '..', 'data', 'skills', skill.id, 'SKILL.md'),
+        join(process.cwd(), 'data', 'skills', skill.id, 'SKILL.md'),
         join(__dirname, '..', '..', 'antigravity-awesome-skills', skill.path, 'SKILL.md'),
         join(process.cwd(), 'antigravity-awesome-skills', skill.path, 'SKILL.md'),
     ];
@@ -160,7 +176,7 @@ function getSkillContentSync(skill: Skill): string {
         }
     }
 
-    return `# ${skill.name}\n\n${skill.description}\n\n**Category:** ${skill.category}\n**Risk:** ${skill.risk}`;
+    return '';
 }
 /**
  * Smart workflow suggestion using semantic search
@@ -169,9 +185,9 @@ function getSkillContentSync(skill: Skill): string {
 function suggestWorkflow(goal: string): { steps: Array<{ skill: string; action: string; reason: string; trustScore?: number }> } {
     const relevantSkills = semanticSearch(goal, 5);
 
-    const steps = relevantSkills.map((skill, index) => ({
+    const steps = relevantSkills.map((skill) => ({
         skill: skill.id,
-        action: inferAction(skill, goal),
+        action: inferAction(skill),
         reason: `Relevant skill: ${skill.description.slice(0, 60)}...`,
         trustScore: skill.trustScore
     }));
@@ -201,21 +217,22 @@ function suggestWorkflow(goal: string): { steps: Array<{ skill: string; action: 
 }
 
 /**
- * Infer action type from skill and goal context
+ * Infer an action label from the skill itself (name, category, description).
+ * Never reads the goal: a goal containing "test" must not label every step "test".
  */
-function inferAction(skill: Skill, goal: string): string {
-    const keywords = goal.toLowerCase();
-    const skillName = skill.name.toLowerCase();
+function inferAction(skill: Skill): string {
+    const text = `${skill.name} ${skill.category} ${skill.description ?? ''}`.toLowerCase();
 
-    if (keywords.includes('test') || skillName.includes('test')) return 'test';
-    if (keywords.includes('design') || skillName.includes('design')) return 'design';
-    if (keywords.includes('audit') || keywords.includes('security') || skillName.includes('security')) return 'audit';
-    if (keywords.includes('build') || keywords.includes('create') || keywords.includes('implement')) return 'implement';
-    if (keywords.includes('review') || skillName.includes('review')) return 'review';
-    if (keywords.includes('debug') || keywords.includes('fix')) return 'debug';
-    if (skillName.includes('pattern') || skillName.includes('best-practice')) return 'apply';
+    if (/\b(test|testing|e2e|qa|unit-test)\b/.test(text)) return 'test';
+    if (/\b(design|ui|ux|css|layout|typography|accessib)\b/.test(text)) return 'design';
+    if (/\b(audit|security|pentest|vulnerab|review)\b/.test(text)) return 'audit';
+    if (/\b(debug|fix|troubleshoot|error|refactor)\b/.test(text)) return 'debug';
+    if (/\b(deploy|pipeline|ci\/cd|infrastructure|docker|kubernetes)\b/.test(text)) return 'deploy';
+    if (/\b(plan|architecture|brainstorm|spec|prd)\b/.test(text)) return 'plan';
+    if (/\b(pattern|best-practice|guideline|standard)\b/.test(text)) return 'apply';
+    if (/\b(build|create|implement|scaffold|generate)\b/.test(text)) return 'implement';
 
-    return 'implement';
+    return 'apply';
 }
 
 // ============================================================================
@@ -225,7 +242,7 @@ function inferAction(skill: Skill, goal: string): string {
 function createMcpServer(): McpServer {
     const server = new McpServer({
         name: 'skill7',
-        version: '2.0.0',
+        version: VERSION,
     });
 
     // TOOL: list_skills
@@ -362,33 +379,43 @@ function createMcpServer(): McpServer {
                 return { content: [{ type: 'text', text: `Skill "${skillId}" not found.` }], isError: true };
             }
 
-            const skillPaths = [
-                join(__dirname, '..', '..', 'antigravity-awesome-skills', skill.path, 'SKILL.md'),
-                join(process.cwd(), 'antigravity-awesome-skills', skill.path, 'SKILL.md'),
-            ];
-
-            for (const p of skillPaths) {
-                if (existsSync(p)) {
-                    return { content: [{ type: 'text', text: readFileSync(p, 'utf-8') }] };
-                }
+            const content = getSkillContentSync(skill);
+            if (content) {
+                return { content: [{ type: 'text', text: content }] };
             }
 
             return {
                 content: [{
                     type: 'text',
-                    text: `Skill info:\n${JSON.stringify(skill, null, 2)}\n\nClone repo for full content: git clone https://github.com/Abderraouf-yt/skill7.git`
-                }]
+                    text: `No bundled SKILL.md for "${skill.id}" in this build.\n\nSkill info:\n${JSON.stringify(skill, null, 2)}`
+                }],
+                isError: true
             };
         }
     );
 
     // RESOURCE: skill://catalog
     server.resource(
+        'catalog',
         'skill://catalog',
-        'Skills catalog',
+        { description: 'Skill counts by category', mimeType: 'application/json' },
         async () => ({
             contents: [{
                 uri: 'skill://catalog',
+                text: JSON.stringify({ totalSkills: skills.length, categories: getCategories() }, null, 2),
+                mimeType: 'application/json',
+            }],
+        })
+    );
+
+    // RESOURCE: skill://categories
+    server.resource(
+        'categories',
+        'skill://categories',
+        { description: 'All categories with their counts', mimeType: 'application/json' },
+        async () => ({
+            contents: [{
+                uri: 'skill://categories',
                 text: JSON.stringify({ totalSkills: skills.length, categories: getCategories() }, null, 2),
                 mimeType: 'application/json',
             }],
@@ -422,7 +449,7 @@ function createMcpServer(): McpServer {
             }
 
             const skillContents = matches.map(skill => {
-                const content = getSkillContentSync(skill);
+                const content = getSkillContentSync(skill) || `_No bundled SKILL.md for this entry; description only._\n\n${skill.description}`;
                 return `## 🎯 ${skill.name}\n\n**Category:** ${skill.category}\n**Risk Level:** ${skill.risk}\n\n${content}`;
             });
 
@@ -496,7 +523,7 @@ function startHttpServer(server: McpServer) {
             res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({
                 name: 'Skill7 MCP Server',
-                version: '1.0.0',
+                version: VERSION,
                 skills: skills.length,
                 categories: getCategories().length,
                 endpoints: {
